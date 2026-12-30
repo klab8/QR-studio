@@ -62,37 +62,3 @@ $("exportOpen").onclick=()=>{if(rendered){syncExport();$("exportDialog").showMod
 $("download").onclick=async()=>{if(!rendered)return;if($("status").classList.contains("fail")&&!confirm("読み取りに失敗しました。このまま保存しますか？"))return;let item=rendered,format=$("format").value,btn=$("download");btn.disabled=true;try{let blob;if(format==="svg")blob=new Blob([item.art.svg],{type:"image/svg+xml;charset=utf-8"});else{let size=$("resolution").value==="custom"?Number($("customResolution").value):Number($("resolution").value);if(!Number.isInteger(size)||size<128||size>8192)throw Error("128〜8192pxの整数を指定してください。");let c=await raster(item.art,size,format==="jpeg");blob=await new Promise(resolve=>c.toBlob(resolve,format==="jpeg"?"image/jpeg":"image/png",.95));}if(!blob)throw Error("出力できませんでした。");let a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download="QR-Studio."+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);$("exportDialog").close();toast("画像を出力しました。");}catch(e){toast(e.message);}finally{btn.disabled=false;}};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){e.preventDefault();if(e.shiftKey)restore(historyIndex+1);else{commit();restore(historyIndex-1);}}});
 buildPresets();sync();queue();if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
-
-
-
-// KLAB8 public links. No input or result is included in a share URL.
-;(()=>{
- const host=document.querySelector('.hint');
- if(!host)return;
- const url='https://klab8.github.io/QR-studio/';
- const name=document.title.split(/[｜|]/)[0].trim();
- const make=(tag,label,parent)=>{
-  const el=document.createElement(tag);
-  el.textContent=label;
-  if(tag==='button')el.type='button';
-  parent.append(el);return el
- };
- const open=make('button','URLを共有',host);
- open.className='kl-share';open.setAttribute('aria-haspopup','dialog');
- const box=make('dialog','',document.body);
- box.id='kl-links';box.setAttribute('aria-labelledby','kl-title');
- const close=make('button','閉じる',box);close.onclick=()=>box.close();
- make('h2','公開URLを共有',box).id='kl-title';
- make('p','入力内容や結果は共有されません。',box);
- const field=make('input','',box);field.readOnly=true;field.value=url;field.setAttribute('aria-label','公開URL');
- const row=make('div','',box);
- const copy=make('button','コピー',row);
- for(const [label,prefix] of [['X','https://twitter.com/intent/tweet?url='],['LINE','https://social-plugins.line.me/lineit/share?url=']]){
-  const a=make('a',label,row);a.href=prefix+encodeURIComponent(url);a.target='_blank';a.rel='noopener noreferrer'
- }
- const status=make('p','',box);status.setAttribute('role','status');
- copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);status.textContent='コピーしました。'}catch{field.select();status.textContent='選択したURLをコピーしてください。'}};
- const show=()=>{status.textContent='';box.showModal()};
- open.onclick=show;
-
-})();
